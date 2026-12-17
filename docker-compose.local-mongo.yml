@@ -1,0 +1,60 @@
+# Optional override — NOT part of the default deployment.
+#
+# Adds a throwaway single-node MongoDB replica set and points every MongoDB-backed service at it
+# instead of Atlas, so the stack can be smoke-tested offline without touching real data:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local-mongo.yml up -d
+#
+# (or set COMPOSE_FILE=docker-compose.yml:docker-compose.local-mongo.yml — use ";" on Windows —
+# and the scripts in scripts/ pick it up automatically.)
+#
+# A replica set, not a bare mongod, because assessment-service refuses to start without
+# transaction support (see its MongoTopologyValidator). The environment entries below override
+# whatever MONGODB_ATLAS_URI / RESUME_MONGODB_URI are set to in .env for these containers.
+
+x-local-mongo: &local-mongo
+  depends_on:
+    mongodb:
+      condition: service_healthy
+  environment:
+    MONGODB_ATLAS_URI: mongodb://mongodb:27017/?replicaSet=rs0
+
+services:
+  mongodb:
+    image: mongo:7.0
+    hostname: mongodb
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    restart: unless-stopped
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - backend
+    healthcheck:
+      # Initiates the replica set on first start; healthy only once this node is primary.
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongodb:27017' }] }) }; db.hello().isWritablePrimary\" | grep -q true"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    mem_limit: 768m
+
+  auth-service: *local-mongo
+  user-service: *local-mongo
+  candidate-service: *local-mongo
+  recruiter-service: *local-mongo
+  job-service: *local-mongo
+  application-service: *local-mongo
+  interview-service: *local-mongo
+  assessment-service: *local-mongo
+  notification-service: *local-mongo
+  ats-service: *local-mongo
+  ai-service: *local-mongo
+  resume-service:
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      RESUME_MONGODB_URI: mongodb://mongodb:27017/?replicaSet=rs0
+
+volumes:
+  mongodb-data:

@@ -1,0 +1,54 @@
+# Optional override — SnapHire's own 16 images in ONE Docker Hub repository, told apart by tag:
+#   <HUB_REPOSITORY>:auth-service-<IMAGE_TAG>, <HUB_REPOSITORY>:frontend-<IMAGE_TAG>, …
+# Docker Hub's free plan allows very few private repositories; one private repository for every
+# image keeps them all private. Create it as Private on hub.docker.com BEFORE the first push:
+# a push to a repository that does not exist yet creates it with the account's default
+# visibility, which is often public.
+#
+#   .env:  HUB_REPOSITORY=yourname/snaphire   IMAGE_TAG=1.0.0
+#
+# Build machine (signed in to Docker Hub with push rights):
+#   docker compose -f docker-compose.yml -f docker-compose.hub.yml --profile '*' build
+#   docker compose -f docker-compose.yml -f docker-compose.hub.yml --profile '*' push gateway-service auth-service user-service candidate-service recruiter-service job-service application-service interview-service resume-service assessment-service notification-service email-worker ats-service ai-service proctoring-service web
+#   (name the services: pushing all would also try to push RabbitMQ, Redis, Kafka and Piston)
+#
+# Server (no source code needed — just docker-compose.yml, this file and .env; `docker login` first):
+#   docker compose -f docker-compose.yml -f docker-compose.hub.yml pull
+#   docker compose -f docker-compose.yml -f docker-compose.hub.yml up -d --no-build
+# or set COMPOSE_FILE=docker-compose.yml:docker-compose.hub.yml in the server's .env and drop the -f flags.
+#
+# RabbitMQ, Redis, Kafka and Piston still come from their own public images.
+
+services:
+  gateway-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env, e.g. yourname/snaphire}:gateway-service-${IMAGE_TAG:-latest}
+  auth-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:auth-service-${IMAGE_TAG:-latest}
+  user-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:user-service-${IMAGE_TAG:-latest}
+  candidate-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:candidate-service-${IMAGE_TAG:-latest}
+  recruiter-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:recruiter-service-${IMAGE_TAG:-latest}
+  job-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:job-service-${IMAGE_TAG:-latest}
+  application-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:application-service-${IMAGE_TAG:-latest}
+  interview-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:interview-service-${IMAGE_TAG:-latest}
+  resume-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:resume-service-${IMAGE_TAG:-latest}
+  assessment-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:assessment-service-${IMAGE_TAG:-latest}
+  notification-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:notification-service-${IMAGE_TAG:-latest}
+  email-worker:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:email-worker-${IMAGE_TAG:-latest}
+  ats-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:ats-service-${IMAGE_TAG:-latest}
+  ai-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:ai-service-${IMAGE_TAG:-latest}
+  proctoring-service:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:proctoring-service-${IMAGE_TAG:-latest}
+  web:
+    image: ${HUB_REPOSITORY:?Set HUB_REPOSITORY in .env}:frontend-${IMAGE_TAG:-latest}

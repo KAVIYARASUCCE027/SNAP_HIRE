@@ -1,0 +1,41 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: application-service
+  mongodb:
+    uri: ${MONGODB_ATLAS_URI}
+    database: snaphire_applications
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+jwt:
+  # No default on purpose: a fallback committed to source would let anyone mint valid tokens.
+  secret: ${JWT_SECRET}
+
+service:
+  job:
+    url: ${JOB_SERVICE_URL:http://localhost:8084}
+    timeout:
+      connect: 5000
+      read: 10000
+  user:
+    url: ${USER_SERVICE_URL:http://localhost:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.snaphirepro: DEBUG

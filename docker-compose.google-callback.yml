@@ -1,0 +1,15 @@
+# Optional override — NOT part of the default deployment.
+#
+# "Sign in with Google" when the Google OAuth client was registered with a redirect URI on another
+# local port than the gateway's, e.g. http://localhost:5000/auth/google/callback: publishes the
+# same gateway on that port too (loopback only), where it answers /auth/google/authorize and
+# /auth/google/callback. Set GOOGLE_REDIRECT_URI in .env to the registered address, then:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local-mongo.yml -f docker-compose.google-callback.yml up -d
+#
+# GOOGLE_CALLBACK_PORT must match the port in GOOGLE_REDIRECT_URI (default 5000).
+
+services:
+  gateway-service:
+    ports:
+      - "127.0.0.1:${GOOGLE_CALLBACK_PORT:-5000}:8080"

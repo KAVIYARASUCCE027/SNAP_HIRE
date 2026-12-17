@@ -1,0 +1,32 @@
+.env
+.env.*
+!.env.example
+!.env.ec2.example
+
+node_modules/
+target/
+dist/
+build/
+
+# Python (ats-service)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+.idea/
+.vscode/
+.claude/
+
+*.log
+coverage/
+
+# PID files written by scripts/start-all.ps1
+.pids/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Uploaded resumes written by resume-service in local-storage mode (personal data)
+Services-folder/resume-service/uploads/

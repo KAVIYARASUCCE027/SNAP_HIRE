@@ -1,0 +1,6 @@
+# Only the dependency manifest and the application package are needed to build this image.
+*
+!requirements.txt
+!app/
+**/__pycache__/
+**/*.pyc

@@ -1,0 +1,38 @@
+{
+    "name": "ai-service",
+    "version": "1.0.0",
+    "main": "index.js",
+    "scripts": {
+        "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+        "start": "node dist/server.js",
+        "dev": "npm run build && node dist/server.js",
+        "build": "tsc"
+    },
+    "dependencies": {
+        "amqplib": "^2.0.1",
+        "axios": "^1.7.2",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.5",
+        "express": "^4.19.2",
+        "ioredis": "^5.4.1",
+        "jose": "^6.3.1",
+        "mongoose": "^8.4.1",
+        "openai": "^4.50.0",
+        "uuid": "^10.0.0",
+        "zod": "^3.23.8"
+    },
+    "devDependencies": {
+        "@jest/globals": "^29.7.0",
+        "@types/amqplib": "^0.10.5",
+        "@types/cors": "^2.8.17",
+        "@types/express": "^4.17.21",
+        "@types/jest": "^29.5.12",
+        "@types/node": "^20.14.2",
+        "@types/uuid": "^9.0.8",
+        "jest": "^29.7.0",
+        "ts-jest": "^29.1.4",
+        "ts-node": "^10.9.2",
+        "typescript": "^5.4.5"
+    },
+    "type": "module"
+}

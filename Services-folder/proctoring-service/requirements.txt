@@ -1,0 +1,39 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+# Encrypted JWTs (JWE, dir + A256GCM), see app security code. Pulls in cryptography.
+jwcrypto==1.5.6
+python-dotenv==1.0.1
+
+# ---- Detection pipeline (ported from the standalone AI-Proctoring-System main.py) ----
+# numpy<2 because mediapipe 0.10.21 requires it; 0.10.21 is also the last release that still ships
+# the legacy `mp.solutions.face_mesh` API the original system uses (later releases only offer the
+# Tasks API, which downloads its model at runtime instead of bundling it in the wheel).
+numpy==1.26.4
+mediapipe==0.10.21
+# Both OpenCV distributions pinned to the SAME version: mediapipe depends on opencv-contrib-python
+# and ultralytics on opencv-python, and both install the same `cv2` module — mismatched versions
+# overwrite each other's binaries. 4.10.x is the newest line that still supports numpy 1.x.
+opencv-python==4.10.0.84
+opencv-contrib-python==4.10.0.84
+# YOLOv8 person + mobile-phone detection. Pulls in torch (CPU build) transitively.
+ultralytics==8.4.117
+
+# Face identity verification (face_recognition). `face_recognition` itself declares a dependency on
+# `dlib`, which has to be compiled from source on Windows (CMake + Visual C++ build tools).
+# `dlib-bin` ships the same `dlib` module as a prebuilt wheel, so face_recognition is installed
+# separately with --no-deps by run-dev.ps1:
+#     pip install face_recognition==1.3.0 --no-deps
+# If that step fails the service still starts — identity verification is reported as unavailable
+# via /health and every other check keeps working (see app/analyzer/face_identity.py).
+dlib-bin==20.0.1
+face_recognition_models==0.3.0
+Click>=6.0
+Pillow>=10.0
+# face_recognition_models loads its model files through pkg_resources, which newer setuptools
+# releases no longer ship.
+setuptools<81
+
+# Testing
+pytest==8.3.3
+httpx==0.27.2

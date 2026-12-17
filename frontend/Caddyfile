@@ -1,0 +1,54 @@
+# Caddy for SnapHire's "web" container: the React app and, behind it, the API — one address.
+#
+#   SITE_ADDRESS=:80               plain HTTP on the server's IP. Quick to try, but browsers only
+#                                  allow the camera and microphone on HTTPS, so proctored
+#                                  assessments cannot start this way.
+#   SITE_ADDRESS=app.example.com   HTTPS with a free certificate that Caddy fetches and renews
+#                                  (the domain's DNS must point at the server; ports 80 and 443
+#                                  open). HTTP is redirected to HTTPS.
+{
+	# Nothing reconfigures this Caddy at runtime.
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Health details stay inside the server: the gateway would answer these without a login.
+	# (In a handle block: a bare `respond` would run after the handle blocks below.)
+	@actuator path /actuator /actuator/*
+	handle @actuator {
+		respond 404
+	}
+
+	# The API and the live-notification WebSocket go to the gateway on the private Docker network.
+	@backend path /api/* /ws/*
+	handle @backend {
+		reverse_proxy gateway-service:8080
+	}
+
+	# Everything else is the web app. Unknown paths get index.html so the app's own router shows
+	# the page (and a refresh on /candidate/dashboard works).
+	handle {
+		root * /srv
+		# Vite fingerprints everything under /assets, so it can be cached for good; the rest
+		# (index.html above all) must be re-checked so a new release is picked up at once.
+		@fingerprinted path /assets/*
+		header @fingerprinted Cache-Control "public, max-age=31536000, immutable"
+		@other not path /assets/*
+		header @other Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# Container health check only; not published.
+:2080 {
+	respond /healthz 200
+}

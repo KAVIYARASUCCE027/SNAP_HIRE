@@ -1,0 +1,4 @@
+# Only pom.xml and src/ are needed to build this image.
+*
+!pom.xml
+!src/

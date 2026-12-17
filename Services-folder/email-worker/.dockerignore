@@ -1,0 +1,6 @@
+# Only the manifest, lockfile, compiler config and sources are needed to build this image.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/

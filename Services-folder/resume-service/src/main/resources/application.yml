@@ -1,0 +1,48 @@
+server:
+  port: ${RESUME_SERVICE_PORT:8088}
+
+spring:
+  application:
+    name: resume-service
+  mongodb:
+    uri: ${RESUME_MONGODB_URI:mongodb://localhost:27017/snaphire_resumes}
+  servlet:
+    multipart:
+      max-file-size: ${RESUME_MAX_FILE_SIZE:10MB}
+      max-request-size: ${RESUME_MAX_FILE_SIZE:10MB}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+jwt:
+  # No default on purpose: a fallback committed to source would let anyone mint valid tokens.
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION:86400000}
+
+resume:
+  storage:
+    # local (default, no AWS needed) or s3 — case-sensitive, matches
+    # ResumeStorageProvider's @ConditionalOnProperty(havingValue = "local"/"s3") exactly.
+    type: ${RESUME_STORAGE_TYPE:local}
+    path: ${RESUME_STORAGE_PATH:./uploads/resumes}
+
+# Only read when resume.storage.type=s3 — harmless/unused otherwise.
+aws:
+  s3:
+    bucket: ${AWS_S3_BUCKET:}
+    region: ${AWS_REGION:us-east-1}
+
+service:
+  ats:
+    url: ${ATS_SERVICE_URL:http://localhost:8092}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

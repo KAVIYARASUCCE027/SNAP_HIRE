@@ -1,0 +1,35 @@
+# systemd unit for running the SnapHire Compose stack on a single Linux host (e.g. AWS EC2).
+#
+# Why this exists in addition to `restart: unless-stopped`:
+#   The restart policy brings containers back after a crash or an unclean reboot, but the Docker
+#   daemon restarts them all at once, ignoring depends_on. This unit stops the stack cleanly on
+#   shutdown and starts it with `docker compose up -d` on boot, which does honour the
+#   "wait until RabbitMQ/Kafka are healthy" ordering declared in docker-compose.yml.
+#
+# Install (assumes the repository is checked out at /opt/snaphire — change WorkingDirectory
+# below if it lives elsewhere):
+#   sudo cp infrastructure/systemd/snaphire.service /etc/systemd/system/snaphire.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now snaphire.service
+#
+# Not exercised in the development environment (Windows); see docs/DOCKER_DEPLOYMENT.md.
+
+[Unit]
+Description=SnapHire backend (Docker Compose)
+Documentation=file:///opt/snaphire/docs/DOCKER_DEPLOYMENT.md
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/snaphire
+ExecStart=/usr/bin/docker compose up -d
+ExecStop=/usr/bin/docker compose --profile "*" stop
+# First start may have to build or pull images.
+TimeoutStartSec=1800
+TimeoutStopSec=180
+
+[Install]
+WantedBy=multi-user.target

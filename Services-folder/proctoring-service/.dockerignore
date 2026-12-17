@@ -1,0 +1,7 @@
+# Only the dependency manifest, the application package and the YOLO weights are needed.
+*
+!requirements.txt
+!app/
+!models/
+**/__pycache__/
+**/*.pyc

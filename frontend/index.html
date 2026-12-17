@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SnapHire — find your next role or your next hire, faster." />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SnapHire" />
+    <meta property="og:title" content="SnapHire — AI-powered recruitment platform" />
+    <meta property="og:description" content="Find your next role or your next hire, faster." />
+    <!-- index.css @imports Inter from Google Fonts; opening both connections early shortens the
+         time the page renders in the fallback font. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <title>SnapHire — AI-powered recruitment platform</title>
+    <script>
+      // Applied synchronously, before any CSS paints, so the correct theme is
+      // present on first frame — doing this after React mounts would show a
+      // flash of the wrong theme for returning dark-mode users. Navbar.tsx's
+      // toggle both flips this class and updates the same localStorage key.
+      (function () {
+        try {
+          var saved = localStorage.getItem('snaphire-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('theme-dark');
+        } catch (e) { /* localStorage/matchMedia unavailable — default to light */ }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,96 @@
+server:
+  port: 8093
+
+spring:
+  application:
+    name: assessment-service
+  # Spring Boot 4 moved the connection properties from spring.data.mongodb.* to spring.mongodb.*
+  # — the old keys are no longer bound at all, so leaving them would silently connect to
+  # localhost:27017 instead of Atlas.
+  mongodb:
+    uri: ${MONGODB_ATLAS_URI}
+    database: snaphire_assessments
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+  # Kafka backs the high-frequency proctoring event stream — see ProctoringEventPublisher and
+  # docs/architecture/kafka-topology.md for why this is Kafka rather than the RabbitMQ outbox
+  # above (which stays reserved for one-shot business events like AssessmentAssigned). Only
+  # bootstrap-servers is read from here (by the auto-configured KafkaAdmin, for topic creation,
+  # and by KafkaConfig's own producer factory) — serializers/acks/timeouts are fixed in
+  # KafkaConfig itself since they're not meant to vary per environment.
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+jwt:
+  # No default on purpose: a fallback committed to source would let anyone mint valid tokens.
+  secret: ${JWT_SECRET}
+
+service:
+  application:
+    url: ${APPLICATION_SERVICE_URL:http://localhost:8085}
+    timeout:
+      connect: 5000
+      read: 10000
+  job:
+    url: ${JOB_SERVICE_URL:http://localhost:8084}
+    timeout:
+      connect: 5000
+      read: 10000
+
+# Assignment-eligibility defaults — how many attempts a candidate gets on an assessment unless the
+# recruiter overrides it per-assignment. See AssessmentEligibilityService.
+assessment:
+  default-max-attempts: 1
+
+# AI proctoring — frames are analysed by proctoring-service (Python, the ported
+# AI-Proctoring-System); this service owns every proctoring record. See ProctoringProperties.
+piston:
+  url: ${PISTON_URL:http://localhost:2000}
+  connect-timeout-ms: 3000
+  # One call is one test case: compile (up to 20 s, C++) plus run (up to 10 s).
+  read-timeout-ms: 40000
+  # Piston jobs at once, across all candidates; the rest queue. Java needs ~150 MB per job.
+  max-concurrent-executions: ${PISTON_MAX_CONCURRENT_EXECUTIONS:3}
+  max-code-bytes: 65536
+  max-input-bytes: 65536
+  install-runtimes: ${PISTON_INSTALL_RUNTIMES:true}
+  versions:
+    python: 3.12.0
+    java: 15.0.2
+    cpp: 10.2.0
+    javascript: 20.11.1
+
+proctoring:
+  # Local development only: when proctoring-service is unreachable, accept the reference photo
+  # without face analysis and skip frame analysis instead of blocking the exam.
+  allow-without-analysis: ${PROCTORING_ALLOW_WITHOUT_ANALYSIS:false}
+  service-url: ${PROCTORING_SERVICE_URL:http://localhost:8094}
+  connect-timeout-ms: 3000
+  read-timeout-ms: 20000
+  frame-interval-seconds: 5
+  # The same violation type is recorded at most once per cooldown — a phone held up for a minute
+  # is a handful of timeline entries with evidence, not one per frame.
+  event-cooldown-seconds: 10
+  browser-event-cooldown-seconds: 2
+  # Mirrors the original system's "exit after 3 unknown-face detections"; 0 disables.
+  face-mismatch-terminate-threshold: 3
+  # The live monitor marks a candidate's feed as stale after this long without a frame.
+  stale-feed-seconds: 20
+  max-image-bytes: 1500000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.snaphirepro: DEBUG

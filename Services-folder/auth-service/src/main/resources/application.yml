@@ -1,0 +1,59 @@
+server:
+  port: 9081
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: auth-service
+  mongodb:
+    uri: ${MONGODB_ATLAS_URI}
+    database: snaphire_auth
+  data:
+    mongodb:
+      auto-index-creation: true
+
+jwt:
+  # No default on purpose: a fallback committed to source would let anyone mint valid tokens.
+  secret: ${JWT_SECRET}
+  access-token-expiry: ${JWT_ACCESS_TOKEN_EXPIRY:900}
+  refresh-token-expiry: ${JWT_REFRESH_TOKEN_EXPIRY:604800}
+
+# refresh_token cookie. Set AUTH_COOKIE_SECURE=true whenever the API is served over HTTPS. Use
+# AUTH_COOKIE_SAME_SITE=None (which requires secure=true) only if the frontend is on a different
+# registrable domain than the API.
+auth:
+  cookie:
+    secure: ${AUTH_COOKIE_SECURE:false}
+    same-site: ${AUTH_COOKIE_SAME_SITE:Lax}
+  # "Sign in with Google" — the OAuth 2.0 authorization-code flow, run by this service. Client ID and
+  # secret come from Google Cloud Console > APIs & Services > Credentials > OAuth client ID ("Web
+  # application"). Google sign-in stays off until both are set.
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    # Where Google sends the browser back; register this exact URL as an "Authorized redirect URI".
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/v1/auth/google/callback}
+    # The web app whose /auth/google/callback page finishes the sign-in: the one the button was
+    # clicked on when it is one of CORS_ALLOWED_ORIGINS (so any local dev port works), else
+    # FRONTEND_URL (default: the Vite dev server that `npm run dev` starts).
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    frontend-origins: ${CORS_ALLOWED_ORIGINS:}
+    # Google's endpoints (only changed to point tests at a stand-in).
+    authorization-uri: ${GOOGLE_AUTHORIZATION_URI:https://accounts.google.com/o/oauth2/v2/auth}
+    token-uri: ${GOOGLE_TOKEN_URI:https://oauth2.googleapis.com/token}
+    jwk-set-uri: ${GOOGLE_JWK_SET_URI:https://www.googleapis.com/oauth2/v3/certs}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.snaphirepro: DEBUG

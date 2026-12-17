@@ -1,0 +1,125 @@
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: snaphire-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    volumes:
+      - snaphire_redis_data:/data
+    networks:
+      - snaphire-dev-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  mongodb:
+    image: mongo:7.0
+    container_name: snaphire-mongodb
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+    volumes:
+      - snaphire_mongodb_data:/data/db
+    networks:
+      - snaphire-dev-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: snaphire-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    restart: unless-stopped
+    volumes:
+      - snaphire_rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - snaphire-dev-network
+    healthcheck:
+      # Passes only once the AMQP port accepts connections (ping passes earlier than that).
+      test: rabbitmq-diagnostics -q check_port_connectivity
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # Backs only the proctoring-event stream (assessment-service -> notification-service) — see
+  # docs/architecture/kafka-topology.md. Single-node KRaft mode (no separate Zookeeper container)
+  # to keep this as light as one broker can be; KAFKA_HEAP_OPTS caps its JVM heap at 256MB, since
+  # this dev box runs everything else (Mongo, RabbitMQ, ~10 JVM services, the frontend) alongside
+  # it. Only start this container when you're actually exercising the proctoring alert path —
+  # every other feature in this project works with it stopped.
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: snaphire-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # PLAINTEXT is for host processes (assessment-service/notification-service run locally, not
+      # in Docker — see their KAFKA_BOOTSTRAP_SERVERS=localhost:9092). INTERNAL is for other
+      # containers on snaphire-dev-network (kafka-ui below) — "localhost" from inside a *different*
+      # container would resolve to that container itself, not this one, so it needs its own
+      # advertised address reachable by the compose service name.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_HEAP_OPTS: "-Xmx256m -Xms256m"
+    restart: unless-stopped
+    volumes:
+      - snaphire_kafka_data:/var/lib/kafka/data
+    networks:
+      - snaphire-dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Web UI for browsing topics/messages/consumer groups on the broker above — purely a dev
+  # convenience, nothing in the app depends on it. Another ~250-350MB container, so only start it
+  # (`docker compose up -d kafka-ui`) when you actually want to look inside proctoring.events.
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: snaphire-kafka-ui
+    depends_on:
+      - kafka
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: snaphire
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    restart: unless-stopped
+    networks:
+      - snaphire-dev-network
+
+volumes:
+  snaphire_redis_data:
+  snaphire_rabbitmq_data:
+  snaphire_mongodb_data:
+  snaphire_kafka_data:
+
+networks:
+  snaphire-dev-network:
+    driver: bridge

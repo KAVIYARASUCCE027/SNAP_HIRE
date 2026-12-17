@@ -1,0 +1,42 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: interview-service
+  mongodb:
+    uri: ${MONGODB_ATLAS_URI}
+    database: snaphire_interviews
+  # Same block job/application/resume/assessment-service already declare. Without it this service
+  # fell back to Spring's built-in localhost:5672 guest/guest and ignored RABBITMQ_* entirely —
+  # identical in local dev, but unreachable from inside a container.
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+jwt:
+  # No default on purpose: a fallback committed to source would let anyone mint valid tokens.
+  secret: ${JWT_SECRET}
+
+service:
+  application:
+    url: ${APPLICATION_SERVICE_URL:http://localhost:8085}
+    timeout:
+      connect: 5000
+      read: 10000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.snaphirepro: DEBUG

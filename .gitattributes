@@ -1,0 +1,4 @@
+# Shell scripts and Dockerfiles run on Linux (containers, EC2). Keep LF endings in the working
+# tree even on Windows, so files copied to a server outside of git still work.
+*.sh        text eol=lf
+Dockerfile  text eol=lf

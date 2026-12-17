@@ -1,0 +1,20 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+motor==3.6.0
+aio-pika==9.4.3
+httpx==0.27.2
+# Encrypted JWTs (JWE, dir + A256GCM), see app security code. Pulls in cryptography.
+jwcrypto==1.5.6
+python-dotenv==1.0.1
+python-multipart==0.0.9
+
+# Semantic similarity for domain-relevance scoring (ats_engine._score_domain). Pulls in torch as
+# a transitive dependency (CPU build, ~200MB) — the largest dependency in this service by far.
+# First run downloads the all-MiniLM-L6-v2 model (~80MB) from Hugging Face Hub and caches it
+# locally; the deployment environment needs outbound internet access at least once for that.
+sentence-transformers==6.0.1
+
+# Testing
+pytest==8.3.3
+pytest-asyncio==0.24.0
